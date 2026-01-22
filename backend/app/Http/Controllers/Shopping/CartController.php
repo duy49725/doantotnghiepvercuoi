@@ -69,8 +69,8 @@ class CartController extends Controller
 
             return response()->json([
                 'data' => $cartItems,
-                'total_items' => $totalItems,     
-                'total_price' => $totalPrice,     
+                'total_items' => $totalItems,
+                'total_price' => $totalPrice,
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
@@ -117,10 +117,52 @@ class CartController extends Controller
                 ]);
             }
 
+            // Lấy attribute_ids: nếu không có hoặc mảng rỗng thì lấy attribute đầu tiên của sản phẩm
+            $attributeIds = $request->attribute_ids;
+
+            if ($attributeIds === null || (is_array($attributeIds) && empty($attributeIds))) {
+                // Lấy attribute đầu tiên của sản phẩm
+                $attributesData = json_decode($product->attribute, true);
+                $parentAttributeIds = $attributesData['attribute_ids'] ?? [];
+
+                Log::info('Product attribute data', [
+                    'product_id' => $product->id,
+                    'attribute_field' => $product->attribute,
+                    'decoded_data' => $attributesData,
+                    'parent_ids' => $parentAttributeIds
+                ]);
+
+                $attributeIds = []; // Khởi tạo lại mảng
+
+                if (!empty($parentAttributeIds)) {
+                    // Lấy attribute con đầu tiên của mỗi attribute cha
+                    foreach ($parentAttributeIds as $parentId) {
+                        $firstChild = Attribute::where('lang_id', $request->lang_id)
+                            ->where('parentid', $parentId)
+                            ->where('status', 'active')
+                            ->orderBy('order', 'asc')
+                            ->first();
+
+                        if ($firstChild) {
+                            $attributeIds[] = $firstChild->id;
+                        }
+                    }
+                }
+
+                Log::info('Auto-selected attribute IDs for product ' . $product->id, [
+                    'parent_ids' => $parentAttributeIds,
+                    'selected_ids' => $attributeIds
+                ]);
+            }
+
+            Log::info('Final attribute IDs for cart', [
+                'product_id' => $product->id,
+                'attribute_ids' => $attributeIds
+            ]);
+
             $existingDetail = null;
 
-            if ($request->attribute_ids && count($request->attribute_ids) > 0) {
-                $attributeIds = $request->attribute_ids;
+            if ($attributeIds && count($attributeIds) > 0) {
                 $attributeCount = count($attributeIds);
 
                 $existingDetail = CartDetail::where('cart_id', $cart->id)
@@ -133,6 +175,7 @@ class CartController extends Controller
                     }, '>=', $attributeCount)
                     ->first();
             } else {
+                // Trường hợp sản phẩm không có attribute nào
                 $existingDetail = CartDetail::where('cart_id', $cart->id)
                     ->where('product_id', $product->id)
                     ->whereDoesntHave('attributes')
@@ -145,17 +188,33 @@ class CartController extends Controller
                 $existingDetail->quantity += $request->quantity;
                 $existingDetail->total_price = $existingDetail->price * $existingDetail->quantity;
                 $existingDetail->save();
+
+                Log::info('Updated existing cart detail', [
+                    'cart_detail_id' => $existingDetail->id,
+                    'new_quantity' => $existingDetail->quantity
+                ]);
             } else {
                 $price = $product->saleprice ?? 0;
-                Log::info($price);
-                if ($request->attribute_ids) {
-                    $attributes = Attribute::whereIn('id', $request->attribute_ids)
+                Log::info('Base price for product', ['price' => $price]);
+
+                if ($attributeIds && count($attributeIds) > 0) {
+                    $attributes = Attribute::whereIn('id', $attributeIds)
                         ->where('lang_id', $request->lang_id)
                         ->where('status', 'active')
                         ->get();
-                    $price += $attributes->sum(function ($attr) {
-                        return $attr->params['price'] ?? 0;
+
+                    $additionalPrice = $attributes->sum(function ($attr) {
+                        $params = $attr->params ? json_decode($attr->params, true) : [];
+                        return $params['price'] ?? 0;
                     });
+
+                    $price += $additionalPrice;
+
+                    Log::info('Attribute price calculation', [
+                        'base_price' => $product->saleprice,
+                        'additional_price' => $additionalPrice,
+                        'final_price' => $price
+                    ]);
                 }
 
                 $cartDetail = CartDetail::create([
@@ -166,13 +225,24 @@ class CartController extends Controller
                     'total_price' => $price * $request->quantity,
                 ]);
 
-                if ($request->attribute_ids) {
-                    foreach ($request->attribute_ids as $attributeId) {
+                Log::info('Created new cart detail', [
+                    'cart_detail_id' => $cartDetail->id,
+                    'product_id' => $product->id,
+                    'price' => $price
+                ]);
+
+                if ($attributeIds && count($attributeIds) > 0) {
+                    foreach ($attributeIds as $attributeId) {
                         CartDetailAttribute::create([
                             'cart_detail_id' => $cartDetail->id,
                             'attribute_id' => $attributeId,
                         ]);
                     }
+
+                    Log::info('Added attributes to cart detail', [
+                        'cart_detail_id' => $cartDetail->id,
+                        'attribute_ids' => $attributeIds
+                    ]);
                 }
             }
 
@@ -188,6 +258,9 @@ class CartController extends Controller
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Error adding to cart: ' . $e->getMessage(), [
+                'exception' => $e
+            ]);
             return response()->json([
                 'message' => 'Không thể thêm vào giỏ hàng: ' . $e->getMessage(),
             ], 500);
@@ -358,8 +431,8 @@ class CartController extends Controller
 
         return [
             'data' => $cartItems,
-            'total_items' => $totalItems,    
-            'total_price' => $totalPrice,    
+            'total_items' => $totalItems,
+            'total_price' => $totalPrice,
         ];
     }
 }

@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Admin\Language\LanguageResource;
 use App\Http\Requests\Admin\Language\StoreLanguageRequest;
 use App\Http\Requests\Admin\Language\UpdateLanguageRequest;
+use App\Http\Resources\Admin\Language\LanguageResource;
 use App\Models\Language;
 use App\Models\Log;
 use Illuminate\Http\Request;

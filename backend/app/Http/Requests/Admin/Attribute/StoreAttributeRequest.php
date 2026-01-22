@@ -17,7 +17,7 @@ class StoreAttributeRequest extends FormRequest
         return [
             'lang_id'  => 'required|exists:languages,id',
             'parentid' => 'nullable|exists:attributes,id',
-            'name'     => 'required|string|max:255|unique:attributes,name',
+            'name'     => 'required|string|max:255',
             'type'     => 'nullable|string|max:50',
             'color'    => 'nullable|string|max:50',
             'image'    => 'nullable',

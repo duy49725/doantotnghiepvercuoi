@@ -10,10 +10,10 @@ class StoreProductRequest extends FormRequest
     {
         return [
             'lang_id'     => 'required|exists:languages,id',
-            'name'        => 'required|string|max:255|unique:products,name',
+            'name'        => 'required|string|max:255',
             'desc'        => 'nullable|string',
             'content'     => 'nullable|string',
-            'image'       => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image'       => 'nullable|image',
             'attribute'   => 'nullable|string',
             'url'         => 'nullable|string|max:255',
             'author'      => 'nullable|string|max:255',
@@ -31,7 +31,7 @@ class StoreProductRequest extends FormRequest
             'categories.*'       => 'exists:categories,id',
 
             'sub_images'         => 'nullable|array',
-            'sub_images.*'       => 'image|mimes:jpeg,png,jpg,gif|max:2048',
+            'sub_images.*'       => 'image',
 
             'sub_products'       => 'nullable|array',
             'sub_products.*.title'    => 'nullable|string|max:255',

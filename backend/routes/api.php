@@ -25,6 +25,7 @@ use App\Http\Controllers\Shopping\FooterController as ShoppingFooterController;
 use App\Http\Controllers\Shopping\LanguageController as ShoppingLanguageController;
 use App\Http\Controllers\Shopping\MenuController as ShoppingMenuController;
 use App\Http\Controllers\Shopping\OrderController as ShoppingOrderController;
+use App\Http\Controllers\Shopping\PaymentController;
 use App\Http\Controllers\Shopping\ProductController as ShoppingProductController;
 use App\Http\Controllers\Shopping\ReviewController as ShoppingReviewController;
 
@@ -53,6 +54,14 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
 });
 
+Route::prefix('payment')->group(function () {
+    Route::post('/paypal/create', [PaymentController::class, 'createPayPalPayment'])->middleware('auth:sanctum');
+
+    // 2 route này KHÔNG cần auth, PayPal gọi trực tiếp
+    Route::get('/paypal/success', [PaymentController::class, 'paypalSuccess']);
+    Route::get('/paypal/cancel', [PaymentController::class, 'paypalCancel']);
+});
+
 // ================= PROTECTED ADMIN ROUTES =================
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
@@ -68,6 +77,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/auth/shipping-addresses/{id}', [AuthController::class, 'deleteShippingAddress']);
     Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus']);
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
+    Route::delete('/admin/orders/bulk-destroy', [OrderController::class, 'bulkDestroy']);
+    Route::delete('/admin/orders/{order}', [OrderController::class, 'destroy']);
+
 
     // ========== SHOPPING REVIEW ROUTES (User) ==========
     Route::prefix('shopping')->group(function () {

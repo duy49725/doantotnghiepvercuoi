@@ -198,7 +198,7 @@ class ProductController extends Controller
             ? round((($product->saleprice - $product->price) / $product->saleprice) * 100)
             : null;
 
-        $rating = $product->average_rating; 
+        $rating = $product->average_rating;
         $reviews = $product->total_reviews;
 
         $hoverImage = $product->subProducts->first()?->image
@@ -221,11 +221,10 @@ class ProductController extends Controller
         ];
     }
 
-    public function show($slug, Request $request) // Đổi từ $id sang $slug
+    public function show($slug, Request $request)
     {
         $langId = $request->query('lang_id', 1);
 
-        // Tìm sản phẩm theo slug/url
         $product = Product::with([
             'categories',
             'subProducts',
@@ -233,8 +232,8 @@ class ProductController extends Controller
         ])
             ->where('lang_id', $langId)
             ->where('status', 'active')
-            ->where('url', $slug) // Tìm theo URL
-            ->firstOrFail(); // Dùng firstOrFail thay vì findOrFail
+            ->where('url', $slug)
+            ->firstOrFail();
 
         $badge = null;
         if ($product->saleprice && $product->price < $product->saleprice) {
@@ -259,48 +258,51 @@ class ProductController extends Controller
         $images = array_merge($images, $product->subProducts->map(fn($sub) => asset('storage/' . $sub->image))->toArray());
 
         $attributesData = json_decode($product->attribute, true);
-        $attributeIds = $attributesData['attribute_ids'] ?? [];
+        $parentAttributeIds = $attributesData['attribute_ids'] ?? [];
 
-        $childAttributes = Attribute::where('lang_id', $langId)
+        $parentAttributes = Attribute::with(['children' => function ($query) use ($langId) {
+            $query->where('lang_id', $langId)
+                ->where('status', 'active')
+                ->orderBy('order', 'asc');
+        }])
+            ->where('lang_id', $langId)
             ->where('status', 'active')
-            ->whereIn('id', $attributeIds)
+            ->whereIn('id', $parentAttributeIds)
+            ->orderBy('order', 'asc')
             ->get();
 
-        $parentIds = $childAttributes->pluck('parentid')->filter()->unique()->toArray();
+        $groupedAttributes = $parentAttributes->map(function ($parent) {
+            if ($parent->children->isEmpty()) {
+                return null;
+            }
 
-        $parentAttributes = Attribute::where('lang_id', $langId)
-            ->where('status', 'active')
-            ->whereIn('id', $parentIds)
-            ->get()
-            ->keyBy('id');
-
-        $groupedAttributes = $childAttributes->groupBy('parentid')->map(function ($children, $parentId) use ($parentAttributes) {
-            $parent = $parentId ? ($parentAttributes[$parentId] ?? null) : null;
             return [
-                'parent_id' => $parentId ?: null,
-                'parent_name' => $parent ? $parent->name : 'Other',
-                'type' => $parent ? $parent->type : $children->first()->type,
-                'options' => $children->map(function ($attr) {
+                'parent_id' => $parent->id,
+                'parent_name' => $parent->name,
+                'type' => $parent->type,
+                'options' => $parent->children->map(function ($child) {
+                    $params = $child->params ? json_decode($child->params, true) : [];
+                    $price = $params['price'] ?? 0;
+
                     return [
-                        'value' => (string) $attr->id,
-                        'label' => $attr->name,
-                        'price' => $attr->params['price'] ?? 0,
-                        'color' => $attr->color,
-                        'image' => $attr->image ? asset('storage/' . $attr->image) : null,
+                        'value' => (string) $child->id,
+                        'label' => $child->name,
+                        'price' => (float) $price,
+                        'color' => $child->color,
+                        'image' => $child->image ? asset('storage/' . $child->image) : null,
                     ];
                 })->toArray(),
             ];
-        })->toArray();
+        })->filter()->values()->toArray(); 
 
         return response()->json([
             'id' => $product->id,
             'name' => $product->name,
-            'price' => $product->price,
-            'originalPrice' => $product->saleprice,
+            'price' => (float) $product->price,
+            'originalPrice' => $product->saleprice ? (float) $product->saleprice : null,
             'rating' => $rating,
             'reviews' => $reviews,
             'rating_distribution' => $ratingDistribution,
-            'inStock' => $product->totalview > 0,
             'images' => $images,
             'description' => $product->desc,
             'content' => $product->content,
@@ -311,7 +313,7 @@ class ProductController extends Controller
             'category_name' => $product->categories->first()?->name,
         ]);
     }
-    
+
     public function getCategory(Request $request)
     {
         $langId = $request->query('lang_id', 1);
@@ -338,20 +340,17 @@ class ProductController extends Controller
         $langId = $request->query('lang_id', 1);
         $limit = $request->query('limit', 4);
 
-        // Lấy sản phẩm hiện tại với categories
         $currentProduct = Product::with('categories')
             ->where('lang_id', $langId)
             ->where('status', 'active')
             ->findOrFail($id);
 
-        // Lấy các category IDs của sản phẩm hiện tại
         $categoryIds = $currentProduct->categories->pluck('id')->toArray();
 
         if (empty($categoryIds)) {
             return response()->json(['data' => []]);
         }
 
-        // Lấy sản phẩm liên quan cùng category, loại trừ sản phẩm hiện tại
         $relatedProducts = Product::with(['categories', 'subProducts'])
             ->where('lang_id', $langId)
             ->where('status', 'active')
@@ -363,7 +362,6 @@ class ProductController extends Controller
             ->take($limit)
             ->get();
 
-        // Nếu không đủ sản phẩm cùng category, lấy thêm sản phẩm mới nhất
         if ($relatedProducts->count() < $limit) {
             $remaining = $limit - $relatedProducts->count();
             $additionalProducts = Product::with(['categories', 'subProducts'])
