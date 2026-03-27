@@ -27,7 +27,9 @@ use App\Http\Controllers\Shopping\MenuController as ShoppingMenuController;
 use App\Http\Controllers\Shopping\OrderController as ShoppingOrderController;
 use App\Http\Controllers\Shopping\PaymentController;
 use App\Http\Controllers\Shopping\ProductController as ShoppingProductController;
+use App\Http\Controllers\Shopping\PromotionSubscriberController as ShoppingPromotionSubscriberController;
 use App\Http\Controllers\Shopping\ReviewController as ShoppingReviewController;
+
 
 Route::get('/shopping/menus', [ShoppingMenuController::class, 'index']);
 Route::get('/shopping/languages', [ShoppingLanguageController::class, 'index']);
@@ -39,7 +41,7 @@ Route::get('/shopping/products/{id}', [ShoppingProductController::class, 'show']
 Route::get('/shopping/dual-category-products', [ShoppingProductController::class, 'getDualCategoryProducts']);
 Route::get('/shopping/getCategory', [ShoppingProductController::class, 'getCategory']);
 Route::get('/products/recently-viewed', [ShoppingProductController::class, 'recentlyViewed']);
-Route::post('/promotion/subscribe', [PromotionSubscriberController::class, 'subscribe']);
+Route::post('/promotion/subscribe', [ShoppingPromotionSubscriberController::class, 'subscribe']);
 Route::get('/shopping/products/{id}/related', [ShoppingProductController::class, 'getRelatedProducts']);
 // ========== SHOPPING REVIEW ROUTES (Public) ==========
 Route::prefix('shopping')->group(function () {

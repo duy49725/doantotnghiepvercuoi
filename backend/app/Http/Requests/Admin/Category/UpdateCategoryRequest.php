@@ -10,13 +10,13 @@ class UpdateCategoryRequest extends FormRequest
     {
         return [
             'lang_id'    => 'nullable|exists:languages,id',
-            'name'       => 'sometimes|required|string|max:255|unique:categories,name,' . $this->category->id,
+            'name'       => 'sometimes|required|string|max:255',
             'desc'       => 'nullable|string',
             'content'    => 'nullable|string',
             'seotitle'   => 'nullable|string|max:255',
             'seodesc'    => 'nullable|string',
             'url'        => 'nullable|string|max:255',
-            'image'      => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image'      => 'nullable|image|max:2048',
             'attribute'  => 'nullable|string',
             'order'      => 'nullable|integer',
             'status'     => 'nullable|in:active,inactive',

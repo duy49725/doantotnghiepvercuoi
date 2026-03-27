@@ -265,7 +265,7 @@ const ProductForm = () => {
 			const product: Product = res.data.data;
 
 			const attributeIds = product.attribute
-				? JSON.parse(product.attribute).attribute_ids
+				? JSON.parse(product.attribute).attribute_ids || []
 				: [];
 
 			const subProdData =
@@ -342,7 +342,7 @@ const ProductForm = () => {
 		setValue("categories", validCategories);
 
 		const currentAttributeIds = watch("attribute")
-			? JSON.parse(watch("attribute")).attribute_ids
+			? JSON.parse(watch("attribute")).attribute_ids || []
 			: [];
 		const validAttributeIds = currentAttributeIds.filter((attrId: number) =>
 			attributes.find((a) => a.id === attrId)
@@ -372,7 +372,7 @@ const ProductForm = () => {
 
 	const handleAttributeChange = (attrId: number) => {
 		const current = watch("attribute")
-			? JSON.parse(watch("attribute")).attribute_ids
+			? JSON.parse(watch("attribute")).attribute_ids || []
 			: [];
 		if (current.includes(attrId)) {
 			setValue(
@@ -617,7 +617,7 @@ const ProductForm = () => {
 	}
 
 	const currentAttributeIds = watch("attribute")
-		? JSON.parse(watch("attribute")).attribute_ids
+		? JSON.parse(watch("attribute")).attribute_ids || []
 		: [];
 
 	return (
@@ -805,7 +805,7 @@ const ProductForm = () => {
 														(a) => a.id
 													);
 													const currAttr = watch("attribute")
-														? JSON.parse(watch("attribute")).attribute_ids
+														? JSON.parse(watch("attribute")).attribute_ids || []
 														: [];
 													setValue(
 														"attribute",
@@ -878,8 +878,7 @@ const ProductForm = () => {
 																					(a) => a.id
 																				);
 																			const currAttr = watch("attribute")
-																				? JSON.parse(watch("attribute"))
-																						.attribute_ids
+																				? JSON.parse(watch("attribute")).attribute_ids || []
 																				: [];
 																			setValue(
 																				"attribute",
@@ -917,7 +916,7 @@ const ProductForm = () => {
 											<SelectTrigger className="mt-2 w-full !h-[48px] text-base border-gray-300">
 												<SelectValue
 													placeholder={
-														currentAttributeIds.length > 0
+														currentAttributeIds && currentAttributeIds.length > 0
 															? `${currentAttributeIds.length} thuộc tính đã chọn`
 															: "Chọn thuộc tính..."
 													}
@@ -958,7 +957,7 @@ const ProductForm = () => {
 											</h4>
 											<ScrollArea className="h-[200px] pr-4">
 												<div className="flex flex-wrap gap-2">
-													{currentAttributeIds.length === 0 ? (
+													{!currentAttributeIds || currentAttributeIds.length === 0 ? (
 														<p className="text-gray-400 text-sm">
 															Chưa chọn thuộc tính nào
 														</p>

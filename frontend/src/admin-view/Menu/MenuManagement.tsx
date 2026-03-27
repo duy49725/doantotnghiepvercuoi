@@ -158,7 +158,6 @@ const MenuManagement = () => {
 					/>
 				</CardContent>
 			</Card>
-			// Trong MenuManagement.tsx, sửa phần dialog:
 			<MenuFormDialog
 				open={showDialog}
 				onOpenChange={setShowDialog}

@@ -13,7 +13,7 @@ class UpdateProductRequest extends FormRequest
             'name'        => 'sometimes|required|string|max:255',
             'desc'        => 'nullable|string',
             'content'     => 'nullable|string',
-            'image'       => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'image'       => 'nullable|image',
             'attribute'   => 'nullable|string',
             'url'         => 'nullable|string|max:255',
             'author'      => 'nullable|string|max:255',
