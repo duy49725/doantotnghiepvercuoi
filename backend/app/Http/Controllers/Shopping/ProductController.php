@@ -23,7 +23,7 @@ class ProductController extends Controller
         $priceMax = $request->query('price_max', 50000000);
 
         $query = Product::with(['categories', 'subProducts'])
-            ->where('lang_id', $langId)
+            ->where('lang_id', )
             ->where('status', 'active');
 
         if ($categories) {

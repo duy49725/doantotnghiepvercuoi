@@ -25,8 +25,7 @@ class UpdateMenuRequest extends FormRequest
                 'sometimes',
                 'required',
                 'string',
-                'max:255',
-                Rule::unique('menus', 'name')->ignore($menuId),
+                'max:255'
             ],
             'desc'       => 'nullable|string',
             'content'    => 'nullable|string',
